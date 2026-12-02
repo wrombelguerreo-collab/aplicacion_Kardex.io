@@ -1,6 +1,6 @@
 # aplicacion_Kardex.io
 
-Aplicación Flutter para gestionar inventario, productos, compras y ventas.
+Control de inventarios para gestionar productos, compras y ventas.
 
 ## Ejecutar
 
