@@ -1,0 +1,271 @@
+COMPRENSION DEL PROYECTO FLUTTER - CARPETA lib/
+
+Alcance
+- Este documento describe exclusivamente lo entendido al revisar la carpeta lib/.
+- No se asumieron detalles de Android, iOS, web, Windows, Linux, macOS, assets ni configuración externa que no estuvieran representados dentro de lib/.
+
+Resumen general
+- Es una aplicación Flutter de escritorio/móvil para gestionar productos e inventario.
+- Usa MaterialApp con tema oscuro y una paleta propia denominada "Carbón y Arena".
+- La interfaz tiene navegación lateral en pantallas laptop/PC y barra inferior en móvil/tablet.
+- El proyecto está organizado por responsabilidades: data, models, pages, style, utils y widgets.
+- Parte de la aplicación ya contiene datos y comportamientos de demostración, pero varias páginas todavía son marcadores de posición.
+- No se observa una arquitectura con backend, persistencia local, API, autenticación real ni navegación por rutas nombradas. Las páginas se instancian desde una lista central y el estado se conserva en objetos globales y en el estado del shell.
+
+Tecnologías y estructura detectadas
+- Flutter y Dart.
+- flutter_svg se usa para mostrar los iconos SVG.
+- ChangeNotifier y ListenableBuilder se usan para el estado reactivo de productos e inventario.
+- No se usan Provider, Riverpod, Bloc u otro gestor externo en los archivos revisados.
+- El paquete se llama "widgets". Los imports son relativos al paquete con rutas package:widgets/...
+- El SDK declarado por pubspec.yaml es Dart ^3.11.3.
+- El proyecto usa const widgets siempre que puede y WidgetStateProperty para estilos actuales de Material.
+
+Entrada y composición global
+- lib/main.dart:
+  - main() ejecuta runApp(const MainApp()).
+  - MainApp es StatelessWidget.
+  - Configura MaterialApp sin banner de depuración.
+  - Define un tema oscuro cuyo scaffoldBackgroundColor es AppColors.carbonProfundo.
+  - La pantalla inicial es AppShell.
+
+- lib/widgets/templates/app_shell.dart:
+  - Es el contenedor principal del aplicativo.
+  - Mantiene el grupo de navegación activo.
+  - Mantiene una página activa independiente por cada grupo mediante una lista paginaPorGrupo.
+  - Gestiona si el menú móvil está abierto.
+  - Selecciona entre Sidebar y Navbar según el ancho:
+    - laptop y PC: Scaffold con fila de Sidebar más Expanded de contenido.
+    - móvil y tablet: Scaffold con contenido y Navbar flotante inferior.
+  - Cambia de página mediante AnimatedSwitcher y usa una duración/curva comunes del navbar.
+  - La página actual se obtiene de grupos[_grupo].paginas[_pagina].pagina.
+  - En móvil existe un fondo semitransparente que permite cerrar el menú tocando fuera.
+
+Navegación y módulos
+- lib/data/nav_data.dart:
+  - Define PaginaData y GrupoData.
+  - Centraliza todos los grupos, páginas, textos e iconos.
+  - Cada entrada contiene directamente una instancia const de su página.
+  - Grupos configurados:
+    1. Inicio:
+       Panel principal, Productos, Inventario, Movimientos, Compras y Ventas.
+    2. Agenda:
+       Proveedores, Clientes y Almacenes.
+    3. Control:
+       Conteos físicos, Lotes y vencimientos, Reportes y Auditoría.
+    4. Ajustes:
+       Usuarios y permisos y Configuración.
+    5. Perfil:
+       Mi perfil, Datos del negocio, Plan y facturación y Seguridad.
+  - Esta lista determina tanto el Sidebar como el Navbar móvil.
+
+- lib/widgets/organisms/sidebar.dart:
+  - Barra lateral fija de 240 px.
+  - Construye una lista con todos los SidebarGrupo.
+  - Conserva el estado activo por callbacks recibidos desde AppShell.
+
+- lib/widgets/organisms/navbar.dart:
+  - Navegación inferior adaptable para pantallas pequeñas.
+  - Gestiona internamente el índice sobre el que está el mouse.
+  - Muestra las páginas del grupo seleccionado mediante PaginasMenu.
+  - Usa AnimatedSize y AnimatedAlign para mostrar u ocultar el menú emergente.
+
+Modelos de dominio
+- lib/models/producto.dart:
+  - Enum EstadoStock: saludable, bajo, critico y agotado.
+  - Enum FiltroStock: todos, saludable, bajo y agotados.
+    - “Bajo” incluye estados bajo y crítico.
+  - Clase Producto con nombre, sku, categoría, almacén, stock, mínimo y precio.
+  - estado calcula el nivel:
+    - 0 unidades: agotado.
+    - menos del 40 % del mínimo: crítico.
+    - menos del mínimo: bajo.
+    - stock igual o mayor al mínimo: saludable.
+  - valor representa stock * precio.
+  - reposicionSugerida calcula cuánto falta para alcanzar dos veces el mínimo.
+  - nivel devuelve un valor de 0 a 1 respecto del objetivo de dos veces el mínimo.
+  - coincideConTexto busca sin distinguir mayúsculas/minúsculas en nombre o SKU.
+
+- lib/models/tipo_vista.dart:
+  - Enum TipoVista con lista y cuadricula.
+
+Datos de demostración
+- lib/data/productos_demo.dart:
+  - Contiene una lista const de ocho productos de ejemplo.
+  - Incluye productos en Central Piura, Tienda Sullana y Castilla.
+  - Cubre categorías como abarrotes, lácteos, bebidas, limpieza y cuidado personal.
+  - Contiene casos saludables, bajos, críticos y agotados para validar la interfaz.
+  - No es una fuente de datos persistente ni remota.
+
+Estado reactivo
+- lib/pages/inicio/productos/productos_estado.dart:
+  - Singleton global final productosEstado de tipo ProductosEstado.
+  - Extiende ChangeNotifier.
+  - Mantiene búsqueda, filtro de stock y vista lista/cuadrícula.
+  - Buscar, filtrar y cambiarVista notifican a los oyentes.
+  - visibles combina coincidencia textual y filtro de estado.
+  - total expone la cantidad total de datos demo.
+
+- lib/pages/inicio/inventario/inventario_estado.dart:
+  - Singleton global final inventarioEstado de tipo InventarioEstado.
+  - Extiende ChangeNotifier.
+  - Mantiene búsqueda, almacén elegido, filtro de stock y vista.
+  - null en el almacén significa todos los almacenes.
+  - almacenes obtiene nombres únicos sin repetir.
+  - visibles aplica primero el almacén y luego búsqueda y estado.
+  - Los KPIs dependen del almacén seleccionado, pero no de búsqueda ni filtro:
+    - valor total del inventario.
+    - unidades totales.
+    - cantidad con necesidad de reposición.
+    - cantidad agotada.
+
+Página de Productos
+- lib/pages/inicio/productos/productos_page.dart:
+  - Usa ListenableBuilder para reconstruirse al cambiar productosEstado.
+  - Presenta título, toolbar y listado.
+- Toolbar:
+  - Buscador por nombre o SKU.
+  - Selector de vista lista/cuadrícula.
+  - Chips horizontales para todos, saludable, bajo y agotados.
+- Listado:
+  - Cambia entre cards compactas en cuadrícula y cards normales en lista.
+  - Muestra estado vacío cuando no hay coincidencias.
+  - Indica cantidad visible sobre el total y que son datos de demostración.
+
+Página de Inventario
+- lib/pages/inicio/inventario/inventario_page.dart:
+  - Usa ListenableBuilder sobre inventarioEstado.
+  - Presenta resumen de KPIs, toolbar y listado.
+- Resumen:
+  - Valor monetario, unidades, por reponer y agotados.
+  - Se adapta a filas completas o a una composición más compacta en móvil.
+- Toolbar:
+  - Búsqueda por nombre/SKU.
+  - Filtro de almacén.
+  - Filtro de estado.
+  - Selector de vista.
+  - Botón Nuevo producto.
+  - “Nuevo producto” está declarado con callback vacío pendiente: abrir el formulario.
+  - En pantallas pequeñas, el botón puede quedar solo con icono.
+- Listado:
+  - Una tabla responsive a partir de 760 px de ancho.
+  - Cards de existencia en pantallas angostas o vista cuadrícula.
+  - Estado vacío y contador visible/total.
+
+Widgets reutilizables
+- lib/widgets/templates/:
+  - PaginaScroll: ListView con padding adaptable y título opcional.
+  - AppShell: composición y navegación global descritas arriba.
+
+- Átomos:
+  - app_button.dart: botón básico reutilizable con texto e opcionalmente icono.
+  - app_card.dart: contenedor de card con estilos propios.
+  - app_icons.dart: rutas centralizadas de iconos SVG y widget AppIcon con filtro de color.
+  - barra_progreso.dart: representación visual de progreso.
+  - boton_desplegable.dart: botón para filtros y menús desplegables.
+  - boton_icono.dart: botón compacto formado por icono.
+  - boton_primario.dart: acción principal adaptable, puede mostrar solo icono.
+  - buscador.dart: TextField con controlador interno y disposición limpia.
+  - chip_filtro.dart: chip seleccionable para estados/filtros.
+  - divisor.dart: separador visual.
+  - status_badge.dart: insignia de estado.
+
+- Moléculas:
+  - app_card.dart: variante de card para datos de aplicación.
+  - dato_fila y dato_vertical: presentación compacta de etiqueta/valor.
+  - estado_vacio: mensaje reutilizable de ausencia de resultados.
+  - fila_tabla y columna_tabla: fila configurable para tablas.
+  - filtro_chips: colección de opciones horizontales seleccionables.
+  - filtro_desplegable: PopupMenu reutilizable con título y valor activo.
+  - grilla_adaptable: cambia columnas y proporciones según el dispositivo.
+  - kpi_card: tarjeta para indicadores numéricos.
+  - nav_item: elemento visual de navegación.
+  - producto_card: card de producto con SKU, categoría, stock, precio y estado.
+  - seccion: agrupador con título y contenido.
+  - sidebar_grupo: grupo expandible del sidebar.
+  - sidebar_item: opción individual animada en el sidebar.
+  - titulo_con_subtitulo: composición de título y texto secundario.
+  - vista_toggle: alternancia visual lista/cuadrícula.
+
+- Organismos:
+  - app_grid: grilla genérica con 2 a 5 columnas según breakpoint.
+  - navbar: navegación inferior móvil/tablet.
+  - paginas_chips: navegación visual horizontal de páginas.
+  - paginas_menu: menú emergente de páginas dentro de un grupo.
+  - sidebar: navegación lateral completa.
+
+- lib/widgets/showdialog.dart:
+  - Contiene un widget relacionado con presentación de diálogos.
+
+Estilos y responsive
+- lib/style/style.dart:
+  - Paleta Carbón y Arena:
+    - carbonProfundo para el fondo.
+    - carbon para superficies.
+    - grafito para bordes.
+    - gris para texto secundario.
+    - arena para títulos y acentos.
+    - ok, alerta y peligro para estados.
+  - Centraliza estilos de botones, navbar, sidebar, cards, textos, diálogos y buscadores.
+  - NavAnim centraliza duración, curva y escalas de navegación.
+
+- lib/style/responsive.dart:
+  - Breakpoints: móvil <600, tablet desde 600, laptop desde 1024 y PC desde 1440.
+  - Responsive.de obtiene la clase de dispositivo por el ancho.
+  - Responsive.valor permite elegir configuraciones distintas por tamaño.
+
+- lib/style/responsive_styles.dart:
+  - Convierte los breakpoints en tamaños concretos.
+  - Controla padding de páginas, márgenes navbar, ancho máximo y estilos del botón.
+
+- lib/style/estado_stock_style.dart:
+  - Extensión visual de EstadoStock.
+  - Asocia cada estado con un color y una etiqueta localizada.
+
+Utilidades
+- lib/utils/formato.dart:
+  - formatoEntero separa miles con comas.
+  - formatoMoneda devuelve “S/ ” más número con dos decimales y separador de miles.
+
+Páginas placeholder
+Las siguientes páginas están implementadas únicamente como Center(Text(...)):
+- Panel principal.
+- Movimientos.
+- Compras.
+- Ventas.
+- Proveedores.
+- Clientes.
+- Almacenes.
+- Conteos físicos.
+- Lotes y vencimientos.
+- Reportes.
+- Auditoría.
+- Usuarios y permisos.
+- Configuración.
+- Mi perfil.
+- Datos del negocio.
+- Plan y facturación.
+- Seguridad.
+
+Comportamientos actuales
+- La búsqueda es local e inmediata sobre los datos demo.
+- Los filtros de stock siguen las reglas del modelo Producto.
+- Los filtros se combinan; no hay acciones remotas ni recarga de datos.
+- Vista lista/cuadrícula está implementada en Productos e Inventario.
+- Inventario permite filtrar por almacén y recalcular indicadores sobre ese conjunto.
+- Los productos tienen cálculo visual de salud de stock, reposición, valor y nivel.
+- La navegación conserva la página seleccionada dentro de cada grupo.
+- Las vistas se adaptan a móvil, tablet, laptop y PC.
+- Los SVG se cargan desde assets definidos por las rutas de AppIcons.
+
+Limitaciones y pendientes observadas
+- No hay integración con backend, base de datos o almacenamiento persistente.
+- No hay CRUD real de productos.
+- El botón “Nuevo producto” no abre ningún formulario.
+- Las demás páginas centrales son solo textos placeholder.
+- No se observan rutas con named routes ni paquete go_router.
+- No se observan modelos para compras, ventas, movimientos, usuarios, almacenes u otras entidades fuera de Producto.
+- No hay validaciones de formularios ni flujos de creación/edición porque no existen esos formularios.
+- No hay autenticación ni autorización real en Ajustes/Perfil/Seguridad.
+- Los datos son globales y demo; los cambios no persisten al reiniciar la aplicación.
+- No se encontró manejo de errores de red, carga, reintentos ni estados de sincronización.

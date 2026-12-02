@@ -1,0 +1,1 @@
+enum TipoVista { lista, cuadricula }

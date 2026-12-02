@@ -1,0 +1,43 @@
+name: widgets
+description: "A new Flutter project."
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.11.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_svg: ^2.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: "assets/kardex-io-logo.png"
+  web:
+    generate: true
+    image_path: "assets/kardex-io-logo.png"
+  windows:
+    generate: true
+    image_path: "assets/kardex-io-logo.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "assets/kardex-io-logo.png"
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/Crear cuenta@1x.png
+    - assets/Iniciar sesión@1x.png
+    - assets/kardex-io-logo.png
+    - assets/icons/
