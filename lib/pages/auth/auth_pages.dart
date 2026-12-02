@@ -2,8 +2,32 @@ import 'package:flutter/material.dart';
 import 'package:widgets/style/responsive.dart';
 import 'package:widgets/style/style.dart';
 import 'package:widgets/widgets/atoms/app_card.dart';
+import 'package:widgets/widgets/atoms/app_icons.dart';
 import 'package:widgets/widgets/atoms/app_theme_toggle.dart';
 import 'package:widgets/widgets/atoms/boton_primario.dart';
+
+class _KardexLogo extends StatelessWidget {
+  final double size;
+
+  const _KardexLogo({required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: appThemeController,
+      builder: (context, _) {
+        return Image.asset(
+          appThemeController.esOscuro
+              ? AppIcons.logoParaTemaOscuro
+              : AppIcons.logoParaTemaClaro,
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+        );
+      },
+    );
+  }
+}
 
 class IniciarSesionPage extends StatelessWidget {
   const IniciarSesionPage({super.key});
@@ -75,12 +99,7 @@ class _AuthPage extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.start,
                     children: [
-                      Image.asset(
-                        'assets/kardex-io-logo.png',
-                        width: 32,
-                        height: 32,
-                        fit: BoxFit.contain,
-                      ),
+                      const _KardexLogo(size: 32),
                       const SizedBox(width: 8),
                       Text(
                         'Kardex.io',
@@ -133,12 +152,7 @@ class _BrandPanel extends StatelessWidget {
           children: [
             Row(
               children: [
-                Image.asset(
-                  'assets/kardex-io-logo.png',
-                  width: 42,
-                  height: 42,
-                  fit: BoxFit.contain,
-                ),
+                const _KardexLogo(size: 42),
                 const SizedBox(width: 10),
                 Text(
                   'Kardex.io',

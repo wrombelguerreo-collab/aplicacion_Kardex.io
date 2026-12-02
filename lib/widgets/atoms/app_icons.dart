@@ -15,6 +15,8 @@ class AppIcons {
   static const String sol =
       'assets/icons/vecteezy_sun-icon-simple-design_4994265.svg';
   static const String luna = 'assets/icons/luna.svg';
+  static const String logoParaTemaOscuro = 'assets/kardex-io-logo-claro.png';
+  static const String logoParaTemaClaro = 'assets/kardex-io-logo.png';
   // static const String guardar = 'assets/icons/guardar.svg';
   // Páginas
   static const String panel = 'assets/icons/chart-waterfall-svgrepo-com.svg';
